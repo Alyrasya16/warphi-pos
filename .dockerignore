@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+src/generated/prisma
+public/uploads
+.env
+.env.*
+npm-debug.log*
+yarn-error.log*

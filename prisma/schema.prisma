@@ -1,0 +1,292 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  OWNER
+  MANAGER
+  CASHIER
+}
+
+enum ModifierType {
+  DRINK
+  FOOD
+  NONE
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+enum PaymentMethod {
+  CASH
+  QRIS_MIDTRANS
+  QRIS_MANUAL
+  TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+  VOIDED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  role          UserRole      @default(CASHIER)
+  securityPin   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  outlets       UserOutlet[]
+  shifts        Shift[]
+  transactions  Transaction[] @relation("CashierTransactions")
+  approvals     Transaction[] @relation("TransactionApprover")
+  expenses      Expense[]     @relation("ExpenseRecorder")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Outlet {
+  id           String          @id @default(cuid())
+  name         String
+  slug         String          @unique
+  address      String?
+  phone        String?
+  taxRate      Decimal         @default(0) @db.Decimal(5, 2)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  users        UserOutlet[]
+  products     OutletProduct[]
+  shifts       Shift[]
+  transactions Transaction[]
+  expenses     Expense[]
+}
+
+model UserOutlet {
+  id         String   @id @default(cuid())
+  userId     String
+  outletId   String
+  assignedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outlet     Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, outletId])
+  @@index([outletId])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+  outletProductOverrides OutletProduct[] @relation("OutletProductCategoryOverride")
+}
+
+model Product {
+  id               String            @id @default(cuid())
+  name             String
+  slug             String            @unique
+  description      String?           @db.Text
+  costPrice        Decimal           @db.Decimal(10, 2)
+  basePrice        Decimal           @db.Decimal(10, 2)
+  imageUrl         String?
+  modifierType     ModifierType      @default(NONE)
+  isActive         Boolean           @default(true)
+  categoryId       String
+  category         Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  outletProducts   OutletProduct[]
+  transactionItems TransactionItem[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([categoryId])
+}
+
+model OutletProduct {
+  id                    String       @id @default(cuid())
+  outletId              String
+  productId             String
+  nameOverride          String?      @db.VarChar(150)
+  slugOverride          String?      @db.VarChar(191)
+  descriptionOverride   String?      @db.Text
+  costPriceOverride     Decimal?     @db.Decimal(10, 2)
+  basePriceOverride     Decimal?     @db.Decimal(10, 2)
+  imageUrlOverride      String?
+  modifierTypeOverride  ModifierType?
+  categoryOverrideId    String?
+  stock                 Int          @default(0)
+  isAvailable           Boolean      @default(true)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  outlet                Outlet       @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  product               Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  categoryOverride      Category?    @relation("OutletProductCategoryOverride", fields: [categoryOverrideId], references: [id], onDelete: SetNull)
+
+  @@unique([outletId, productId])
+  @@unique([outletId, slugOverride])
+  @@index([productId])
+  @@index([categoryOverrideId])
+}
+
+model Shift {
+  id             String        @id @default(cuid())
+  outletId       String
+  userId         String
+  activeKey      String?       @unique @db.Char(64)
+  status         ShiftStatus   @default(OPEN)
+  openingCash    Decimal       @default(0) @db.Decimal(10, 2)
+  closingCash    Decimal?      @db.Decimal(10, 2)
+  expectedCash   Decimal?      @db.Decimal(10, 2)
+  cashDifference Decimal?      @db.Decimal(10, 2)
+  openedAt       DateTime      @default(now())
+  closedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  outlet         Outlet        @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions   Transaction[]
+
+  @@index([outletId, status])
+  @@index([userId, status])
+}
+
+model Transaction {
+  id             String            @id @default(cuid())
+  outletId       String
+  cashierId      String
+  shiftId        String?
+  orderNumber    Int
+  businessDate   DateTime          @db.Date
+  customerName   String
+  idempotencyKey String            @unique
+  subtotalAmount Decimal           @db.Decimal(10, 2)
+  discountAmount Decimal           @default(0) @db.Decimal(10, 2)
+  taxAmount      Decimal           @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal           @db.Decimal(10, 2)
+  cashReceived   Decimal?          @db.Decimal(10, 2)
+  changeAmount   Decimal?          @db.Decimal(10, 2)
+  paymentMethod  PaymentMethod
+  paymentStatus  PaymentStatus     @default(PENDING)
+  isPayLater     Boolean           @default(false)
+  qrisUrl        String?           @db.Text
+  approvedById   String?
+  paidAt         DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  outlet         Outlet            @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  cashier        User              @relation("CashierTransactions", fields: [cashierId], references: [id], onDelete: Restrict)
+  approver       User?             @relation("TransactionApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  shift          Shift?            @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  items          TransactionItem[]
+
+  @@unique([outletId, businessDate, orderNumber])
+  @@index([outletId, paymentStatus])
+  @@index([cashierId])
+  @@index([shiftId])
+  @@index([approvedById])
+  @@index([createdAt])
+}
+
+model TransactionItem {
+  id            String      @id @default(cuid())
+  transactionId String
+  productId     String
+  productName   String
+  quantity      Int
+  unitPrice     Decimal     @db.Decimal(10, 2)
+  costPrice     Decimal     @db.Decimal(10, 2)
+  lineTotal     Decimal     @db.Decimal(10, 2)
+  modifiers     Json?
+  notes         String?     @db.Text
+  createdAt     DateTime    @default(now())
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([transactionId])
+  @@index([productId])
+}
+
+model StoreSetting {
+  id            String   @id @default("default")
+  brandName     String   @default("WARPHI")
+  receiptFooter String   @default("Terima kasih telah berkunjung!")
+  updatedAt     DateTime @updatedAt
+}
+
+model Expense {
+  id           String   @id @default(cuid())
+  outletId     String
+  recordedById String
+  category     String   @db.VarChar(100)
+  description  String   @db.VarChar(500)
+  amount       Decimal  @db.Decimal(10, 2)
+  expenseDate  DateTime @db.Date
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  outlet       Outlet   @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  recordedBy   User     @relation("ExpenseRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([outletId, expenseDate])
+  @@index([recordedById])
+}

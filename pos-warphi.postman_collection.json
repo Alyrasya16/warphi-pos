@@ -1,0 +1,1070 @@
+{
+  "info": {
+    "_postman_id": "pos-warphi-api-collection-v2",
+    "name": "POS Warphi - API Test Collection",
+    "schema": "https://schema.postman.com/collection/v2.1.0/collection.json",
+    "description": "Koleksi lengkap semua API POS Warphi untuk testing di Postman. Role: OWNER, MANAGER, CASHIER. Sesuaikan baseUrl di Environment sesuai port dev server (3000 atau 3001). Semua endpoint yang memerlukan session akan return 401 jika belum login."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string",
+      "description": "Ganti ke https://domain-produksi.com untuk production"
+    },
+    {
+      "key": "outletId",
+      "value": "",
+      "type": "string",
+      "description": "Isi dengan ID outlet yang valid (dapat dari GET /api/outlets)"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string",
+      "description": "Isi dengan ID produk (dapat dari GET /api/products)"
+    },
+    {
+      "key": "staffId",
+      "value": "",
+      "type": "string",
+      "description": "Isi dengan ID staff (dapat dari GET /api/staff)"
+    },
+    {
+      "key": "transactionId",
+      "value": "",
+      "type": "string",
+      "description": "Isi dengan ID transaksi (dapat dari POST /api/transactions)"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string",
+      "description": "Isi dengan ID kategori (dapat dari GET /api/categories)"
+    },
+    {
+      "key": "expenseId",
+      "value": "",
+      "type": "string",
+      "description": "Isi dengan ID expense (dapat dari GET /api/expenses)"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. AUTHENTIKASI",
+      "item": [
+        {
+          "name": "POST /api/auth/sign-in",
+          "description": "Login untuk mendapatkan session. Gunakan email & password user yang sudah terdaftar (OWNER/MANAGER/CASHIER).\n\nRole-based: Semua role bisa login.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@warphi.com\",\n  \"password\": \"warphi123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/auth/sign-out",
+          "description": "Logout dan hapus session. Setelah ini, semua API terlindungi akan return 401.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-out"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/auth/session",
+          "description": "Cek apakah session masih aktif dan lihat role user yang login.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "session"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. KATEGORI",
+      "item": [
+        {
+          "name": "GET /api/categories",
+          "description": "Ambil daftar semua kategori menu.\n\nRole: OWNER, MANAGER, CASHIER",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/categories",
+          "description": "Tambah kategori baru.\n\nRole: OWNER only\n\nJSON Input:\n- name (wajib)\n- slug (opsional)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Minuman Segar\",\n  \"slug\": \"minuman-segar\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. OUTLET (Cabang)",
+      "item": [
+        {
+          "name": "GET /api/outlets",
+          "description": "Lihat daftar cabang yang bisa diakses sesuai role.\n\nRole: OWNER (semua), MANAGER/CASHIER (cabang yang ditugaskan)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/outlets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "outlets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/outlets",
+          "description": "Tambah cabang baru.\n\nRole: OWNER only\n\nJSON Input:\n- name (wajib)\n- slug (opsional)\n- address (opsional)\n- phone (opsional)\n- taxRate (opsional, default 0)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cabang Pusat\",\n  \"slug\": \"cabang-pusat\",\n  \"address\": \"Jl. Contoh No. 1\",\n  \"phone\": \"08123456789\",\n  \"taxRate\": 10\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/outlets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "outlets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/outlets/[id]",
+          "description": "Lihat detail satu cabang.\n\nRole: OWNER, MANAGER (cabang yang ditugaskan)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/outlets/{{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "outlets",
+                "{{outletId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/outlets/[id]",
+          "description": "Ubah data cabang.\n\nRole: OWNER only\n\nJSON Input:\n- name (opsional)\n- address (opsional)\n- phone (opsional)\n- taxRate (opsional)\n- isActive (opsional)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cabang Pusat Baru\",\n  \"address\": \"Jl. Baru No. 5\",\n  \"phone\": \"08123456789\",\n  \"taxRate\": 12\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/outlets/{{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "outlets",
+                "{{outletId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/outlets/[id]",
+          "description": "Hapus cabang.\n\nRole: OWNER only",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/outlets/{{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "outlets",
+                "{{outletId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. STAFF (Karyawan)",
+      "item": [
+        {
+          "name": "GET /api/staff",
+          "description": "Lihat daftar staff.\n\nRole: OWNER (semua), MANAGER (cabangnya), CASHIER (hanya sendiri)\n\nQuery: ?outletId=xxx (opsional)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/staff?outletId={{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/staff",
+          "description": "Tambah staff baru.\n\nRole: OWNER only\n\nJSON Input:\n- name (wajib)\n- email (wajib)\n- password (wajib, min 8)\n- role (MANAGER atau CASHIER)\n- securityPin (4 digit CASHIER, 6 digit MANAGER)\n- outletId (wajib)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi@warphi.com\",\n  \"password\": \"rahasia123\",\n  \"role\": \"CASHIER\",\n  \"securityPin\": \"1234\",\n  \"outletId\": \"{{outletId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/staff",
+          "description": "Ubah data staff dan kredensial.\n\nRole: OWNER (semua), MANAGER (CASHIER di cabangnya)\n\nJSON Input:\n- staffId (wajib)\n- name?\n- email?\n- password?\n- role?\n- securityPin?\n- outletId?",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"{{staffId}}\",\n  \"name\": \"Budi Santoso Baru\",\n  \"password\": \"rahasia456\",\n  \"securityPin\": \"5678\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/staff",
+          "description": "Hapus staff (tanpa riwayat shift/transaksi).\n\nRole: OWNER only\n\nJSON Input:\n- staffId (wajib)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffId\": \"{{staffId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "staff"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. PRODUK (Menu & Stok)",
+      "item": [
+        {
+          "name": "GET /api/products",
+          "description": "Lihat menu dan stok per cabang.\n\nRole: Semua role (CASHIER tidak lihat costPrice)\n\nQuery: ?outletId=xxx (WAJIB)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?outletId={{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/products",
+          "description": "Tambah menu baru.\n\nRole: OWNER only\n\nJSON Input:\n- name, slug?, description?, costPrice, basePrice\n- imageUrl? (format /uploads/products/*.webp)\n- modifierType? (DRINK/FOOD/NONE)\n- categoryId (wajib)\n- outletId (wajib)\n- stock? (default 0)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Es Teh\",\n  \"slug\": \"es-teh\",\n  \"description\": \"Teh manis segar\",\n  \"costPrice\": 3000,\n  \"basePrice\": 8000,\n  \"imageUrl\": \"/uploads/products/es-teh.webp\",\n  \"modifierType\": \"NONE\",\n  \"categoryId\": \"category_id_ini\",\n  \"outletId\": \"{{outletId}}\",\n  \"stock\": 50\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/products",
+          "description": "Ubah stok dan ketersediaan menu.\n\nRole: OWNER + MANAGER (CASHIER akan 403)\n\nJSON Input:\n- productId (wajib)\n- outletId (wajib)\n- stock? (opsional)\n- isAvailable? (opsional)\n\nMinimal salah satu dari stock atau isAvailable wajib diisi.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"outletId\": \"{{outletId}}\",\n  \"stock\": 20,\n  \"isAvailable\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /api/products",
+          "description": "Nonaktifkan menu (OWNER) atau hapus dari cabang (MANAGER).\n\nRole: OWNER + MANAGER\n\nJSON Input:\n- productId (wajib)\n- outletId (wajib, untuk MANAGER)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"outletId\": \"{{outletId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. PROFILE",
+      "item": [
+        {
+          "name": "GET /api/profile",
+          "description": "Lihat profil user yang login.\n\nRole: Semua role",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/profile",
+          "description": "Update profil user.\n\nRole: Semua role\n- OWNER: bisa edit siapa saja (dengan targetUserId)\n- MANAGER/CASHIER: hanya edit password dan PIN sendiri\n\nJSON Input:\n- targetUserId? (hanya OWNER)\n- name?, email?, role? (hanya OWNER)\n- password? + currentPassword? (wajib jika ganti password sendiri)\n- securityPin?\n- outletIds? (hanya OWNER)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi@warphi.com\",\n  \"currentPassword\": \"lama123\",\n  \"password\": \"baru123\",\n  \"securityPin\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. SETTINGS (Pengaturan Toko)",
+      "item": [
+        {
+          "name": "GET /api/settings",
+          "description": "Lihat pengaturan toko (brandName, receiptFooter).\n\nRole: Publik (tidak perlu login)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /api/settings",
+          "description": "Ubah pengaturan toko.\n\nRole: OWNER only\n\nJSON Input:\n- brandName?\n- receiptFooter?\n\nMinimal satu field wajib diisi.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brandName\": \"WARPHI\",\n  \"receiptFooter\": \"Terima kasih telah berkunjung!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. SHIFT (Buka/Tutup Shift)",
+      "item": [
+        {
+          "name": "GET /api/shifts",
+          "description": "Cek shift terbuka milik kasir.\n\nRole: CASHIER only\n\nQuery: ?outletId=xxx (WAJIB)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/shifts?outletId={{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shifts"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/shifts (Buka Shift - OPEN)",
+          "description": "Buka shift sebelum checkout.\n\nRole: CASHIER only\n\nJSON Input:\n- action: \"OPEN\"\n- outletId (wajib)\n- startingCash (wajib, angka)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"OPEN\",\n  \"outletId\": \"{{outletId}}\",\n  \"startingCash\": 100000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shifts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/shifts (Tutup Shift - CLOSE)",
+          "description": "Tutup shift yang sedang OPEN.\n\nRole: CASHIER only\n\nJSON Input:\n- action: \"CLOSE\"\n- outletId (wajib)\n- endingCash (wajib, angka)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CLOSE\",\n  \"outletId\": \"{{outletId}}\",\n  \"endingCash\": 150000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shifts"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. TRANSAKSI (Checkout POS)",
+      "item": [
+        {
+          "name": "GET /api/transactions",
+          "description": "Lihat daftar transaksi penjualan.\n\nRole: OWNER + MANAGER + CASHIER (transaksi sendiri)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/transactions",
+          "description": "Checkout transaksi penjualan.\n\nRole: CASHIER only\n\nSebelum checkout, harus buka shift dulu di cabang yang sama.\n\nJSON Input:\n- outletId (wajib)\n- idempotencyKey (wajib, min 8 karakter, unik)\n- customerName (wajib)\n          - discountPercent? (default 0, 0-100, butuh supervisorPin jika > 0)\n- supervisorPin? (6 digit, jika ada diskon)\n- paymentMethod (CASH / QRIS_MIDTRANS / QRIS_MANUAL / TRANSFER)\n- items (array, min 1, max 50)\n  - productId (wajib)\n  - quantity (1-100)\n  - modifiers?\n  - notes?",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outletId\": \"{{outletId}}\",\n  \"idempotencyKey\": \"checkout-unique-001\",\n  \"customerName\": \"Pelanggan 1\",\n                  \"discountPercent\": 0,\n  \"supervisorPin\": \"123456\",\n  \"paymentMethod\": \"CASH\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2,\n      \"modifiers\": {},\n      \"notes\": \"Tidak pedas\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. UPLOAD GAMBAR",
+      "item": [
+        {
+          "name": "POST /api/upload",
+          "description": "Upload gambar produk (dikonversi ke WebP, maks 3MB).\n\nRole: OWNER + MANAGER (CASHIER akan 403)\n\nBody: multipart/form-data dengan field 'file'\n\nHeader: Tidak perlu Content-Type (Postman otomatis set boundary)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11. VERIFY PIN",
+      "item": [
+        {
+          "name": "POST /api/verify-pin (SCREEN_UNLOCK)",
+          "description": "Verifikasi PIN layar kasir (4 digit).\n\nRole: CASHIER only\n\nJSON Input:\n- type: \"SCREEN_UNLOCK\"\n- pin (4 digit)\n- outletId? (opsional)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SCREEN_UNLOCK\",\n  \"pin\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/verify-pin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verify-pin"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/verify-pin (SUPERVISOR_APPROVAL)",
+          "description": "Verifikasi PIN supervisor untuk approval diskon (6 digit).\n\nRole: OWNER + MANAGER yang assigned ke outlet\n\nJSON Input:\n- type: \"SUPERVISOR_APPROVAL\"\n- pin (6 digit)\n- outletId (wajib)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SUPERVISOR_APPROVAL\",\n  \"pin\": \"123456\",\n  \"outletId\": \"{{outletId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/verify-pin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verify-pin"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. LAPORAN (Export & Summary)",
+      "item": [
+        {
+          "name": "GET /api/reports/summary",
+          "description": "Ringkasan omzet dan audit shift.\n\nRole: OWNER + MANAGER (CASHIER akan 403)\n\nOWNER lihat grossProfit, MANAGER tidak.\n\nQuery:\n- outletId?\n- startDate? (YYYY-MM-DD)\n- endDate? (YYYY-MM-DD)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/summary?outletId={{outletId}}&startDate=2026-01-01&endDate=2026-01-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-01-01",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-01-31",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /api/reports/export",
+          "description": "Unduh laporan Excel (3 sheet: Pembukuan, Menu Terlaris, Kebutuhan Stok).\n\nRole: OWNER + MANAGER (CASHIER akan 403)\n\nQuery:\n- outletId?\n- startDate?\n- endDate?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/export?outletId={{outletId}}&startDate=2026-01-01&endDate=2026-01-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-01-01",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-01-31",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13. WEBHOOK MIDTRANS",
+      "item": [
+        {
+          "name": "POST /api/webhooks/midtrans",
+          "description": "Callback server-to-server dari Midtrans setelah pembayaran QRIS.\n\nRole: Tidak perlu login session (diverifikasi via signature_key)\n\nJSON Input:\n- order_id (wajib)\n- status_code (3 digit)\n- gross_amount (string/number)\n- signature_key (128 hex char)\n- transaction_status (settlement/deny/cancel/expire)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"transaction_id_dari_checkout\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"150000.00\",\n  \"signature_key\": \"sha512_signature_hasil_hash_midtrans\",\n  \"transaction_status\": \"settlement\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/midtrans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "midtrans"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "14. EXPENSES (Biaya Operasional)",
+      "item": [
+        {
+          "name": "GET /api/expenses",
+          "description": "Lihat daftar biaya operasional.\n\nRole: OWNER + MANAGER\n\nQuery: ?outletId?, ?startDate? (YYYY-MM-DD), ?endDate? (YYYY-MM-DD)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses?outletId={{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/expenses",
+          "description": "Catat biaya operasional baru.\n\nRole: OWNER + MANAGER\n\nJSON Input:\n- outletId (wajib)\n- category (wajib, maks 100 char)\n- description (wajib, maks 500 char)\n- amount (wajib, angka positif)\n- expenseDate (wajib, YYYY-MM-DD)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outletId\": \"{{outletId}}\",\n  \"category\": \"Listrik\",\n  \"description\": \"Pembayaran listrik bulanan cabang pusat\",\n  \"amount\": 500000,\n  \"expenseDate\": \"2026-01-15\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "15. DASHBOARD",
+      "item": [
+        {
+          "name": "GET /api/dashboard",
+          "description": "Data dashboard (ringkasan omzet, shift, transaksi hari ini).\n\nRole: OWNER + MANAGER (CASHIER akan 403)\n\nSama dengan GET /api/reports/summary tanpa parameter tanggal.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard?outletId={{outletId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "outletId",
+                  "value": "{{outletId}}",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
